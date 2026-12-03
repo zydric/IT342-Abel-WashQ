@@ -54,10 +54,10 @@ export default function StatusTimeline({ currentStatus }) {
                 <span
                   className={`tabular w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 transition-colors ${
                     isCompleted
-                      ? 'bg-accent text-white'
+                      ? 'bg-[#111113] text-white'
                       : isCurrent
-                      ? 'bg-accent-soft text-accent shadow-[inset_0_0_0_1.5px_#1677F2]'
-                      : 'bg-[#F1F3F6] text-fg-muted'
+                      ? 'bg-white text-[#111113] shadow-[inset_0_0_0_1.5px_#111113]'
+                      : 'bg-[#F2F2F5] text-fg-muted'
                   }`}
                 >
                   {isCompleted ? (

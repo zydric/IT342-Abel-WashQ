@@ -2,17 +2,17 @@ import React from 'react';
 
 const VARIANTS = {
   primary:
-    'bg-[#1677F2] text-white hover:bg-[#0E63D4] shadow-[0_1px_2px_rgba(22,119,242,0.24),inset_0_1px_0_rgba(255,255,255,0.22)] disabled:bg-[#EBF0F5] disabled:text-[#6B6B72] disabled:shadow-none',
+    'bg-[#111113] text-white hover:bg-[#26262A] shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.14)] disabled:bg-[#EAEAEF] disabled:text-[#6B6B72] disabled:shadow-none',
   secondary:
-    'bg-white text-fg-primary shadow-[0_0_0_1px_rgba(13,13,15,0.13),0_1px_2px_rgba(15,23,42,0.03)] hover:bg-[#F8FAFC] hover:shadow-[0_0_0_1px_rgba(13,13,15,0.22),0_2px_6px_rgba(15,23,42,0.05)] disabled:opacity-45',
+    'bg-white text-fg-primary shadow-[0_0_0_1px_rgba(13,13,15,0.13),0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#FAFAFB] hover:shadow-[0_0_0_1px_rgba(13,13,15,0.22),0_2px_6px_rgba(0,0,0,0.05)] disabled:opacity-45',
   subtle:
-    'bg-[#EFF6FF] text-[#1677F2] hover:bg-[#DCEBFF] disabled:opacity-45',
+    'bg-[#F2F2F5] text-fg-primary hover:bg-[#E6E6EB] disabled:opacity-45',
   ghost:
     'bg-transparent text-fg-secondary hover:bg-black/[0.045] hover:text-fg-primary disabled:opacity-45',
   danger:
-    'bg-[#1D1D1F] text-white hover:bg-[#323236] shadow-[0_1px_2px_rgba(0,0,0,0.16)] disabled:opacity-45',
+    'bg-[#111113] text-white hover:bg-[#26262A] shadow-[0_1px_2px_rgba(0,0,0,0.16)] disabled:opacity-45',
   'danger-outline':
-    'bg-[#F4F6F9] text-fg-secondary hover:bg-[#EAECEF] hover:text-fg-primary disabled:opacity-45',
+    'bg-[#F2F2F5] text-fg-secondary hover:bg-[#E6E6EB] hover:text-fg-primary disabled:opacity-45',
 };
 
 const SIZES = {

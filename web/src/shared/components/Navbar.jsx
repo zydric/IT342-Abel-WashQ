@@ -126,7 +126,7 @@ export default function Navbar() {
               className="pressable flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full text-fg-primary font-semibold text-[15px] tracking-[-0.02em] select-none hover:bg-black/[0.035]"
             >
               <img
-                src="/brand/sudsy-mark-color.svg"
+                src="/brand/sudsy-mark-mono.svg"
                 alt="Sudsy"
                 width="28"
                 height="28"
@@ -183,7 +183,7 @@ export default function Navbar() {
                   aria-expanded={dropdownOpen}
                   aria-haspopup="menu"
                 >
-                  <span className="w-7 h-7 rounded-full bg-[#EFF6FF] text-accent flex items-center justify-center text-[11px] font-semibold overflow-hidden shrink-0">
+                  <span className="w-7 h-7 rounded-full bg-[#F2F2F5] text-accent flex items-center justify-center text-[11px] font-semibold overflow-hidden shrink-0">
                     {user.profilePictureUrl ? (
                       <img
                         src={user.profilePictureUrl}

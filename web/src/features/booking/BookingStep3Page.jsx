@@ -111,7 +111,7 @@ export default function BookingStep3Page() {
         {error && (
           <div
             role="alert"
-            className="rounded-[20px] px-5 py-4 bg-[#FFF4ED] text-[#B84309] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-[20px] px-5 py-4 bg-[#F2F2F5] text-[#0D0D0F] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <p className="text-[13px] font-medium">{error}</p>
             <Button variant="secondary" size="sm" onClick={handleBack}>
@@ -149,7 +149,7 @@ export default function BookingStep3Page() {
 
         {/* Payment Method & Security Card */}
         <section className="studio-card p-6 flex items-start gap-4">
-          <span className="w-10 h-10 rounded-full bg-[#EFF6FF] text-accent flex items-center justify-center shrink-0">
+          <span className="w-10 h-10 rounded-full bg-[#F2F2F5] text-accent flex items-center justify-center shrink-0">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
               <rect x="5" y="11" width="14" height="10" rx="2.5" />
               <path d="M8 11V7a4 4 0 018 0v4" />

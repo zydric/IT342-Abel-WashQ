@@ -101,7 +101,7 @@ export default function BookingStep1Page() {
                   onClick={() => setSelectedId(service.id)}
                   className={`pressable w-full text-left rounded-[22px] p-5 flex items-center justify-between gap-5 transition-all duration-200 ${
                     selected
-                      ? 'bg-[rgba(22,119,242,0.04)] shadow-[0_0_0_1.5px_#1677F2,0_10px_28px_-12px_rgba(22,119,242,0.16)]'
+                      ? 'bg-white shadow-[0_0_0_1.5px_#111113,0_10px_28px_-12px_rgba(0,0,0,0.12)]'
                       : 'studio-card hover:shadow-card-hover'
                   }`}
                 >

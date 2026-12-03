@@ -3,43 +3,43 @@ import React from 'react';
 export const BOOKING_STATUS_META = {
   PENDING: {
     label: 'Pending',
-    cls: 'bg-[#F1F3F6] text-[#48484D]',
+    cls: 'bg-[#F2F2F5] text-[#3A3A3F]',
     dot: null,
   },
   RECEIVED: {
     label: 'Received',
-    cls: 'bg-[#EFF6FF] text-[#0E63D4]',
-    dot: '#1677F2',
+    cls: 'bg-[#F2F2F5] text-[#111113]',
+    dot: null,
   },
   IN_PROGRESS: {
     label: 'In Progress',
-    cls: 'bg-[#FEF9E7] text-[#8A5A00]',
-    dot: '#F5B82E',
+    cls: 'bg-white text-[#111113] shadow-[inset_0_0_0_1px_rgba(17,17,19,0.22)]',
+    dot: '#111113',
   },
   READY_FOR_PICKUP: {
     label: 'Ready for Pickup',
-    cls: 'bg-[#FFF4ED] text-[#B84309]',
-    dot: '#F97316',
+    cls: 'bg-[#111113] text-white',
+    dot: null,
   },
   COMPLETED: {
     label: 'Completed',
-    cls: 'bg-[#F4F6F9] text-[#6B6B72]',
+    cls: 'bg-[#F4F4F6] text-[#6B6B72]',
     dot: null,
   },
   CANCELLED: {
     label: 'Cancelled',
-    cls: 'bg-[#F4F6F9] text-[#6B6B72]',
+    cls: 'bg-[#F4F4F6] text-[#6B6B72]',
     dot: null,
   },
 };
 
 const TONE_MAP = {
-  blue: { cls: 'bg-[#EFF6FF] text-[#0E63D4]', dot: '#1677F2' },
-  yellow: { cls: 'bg-[#FEF9E7] text-[#8A5A00]', dot: '#F5B82E' },
-  orange: { cls: 'bg-[#FFF4ED] text-[#B84309]', dot: '#F97316' },
-  neutral: { cls: 'bg-[#F1F3F6] text-[#48484D]', dot: null },
-  muted: { cls: 'bg-[#F4F6F9] text-[#6B6B72]', dot: null },
-  success: { cls: 'bg-[#EFF6FF] text-[#0E63D4]', dot: '#1677F2' },
+  blue: { cls: 'bg-[#111113] text-white', dot: null },
+  yellow: { cls: 'bg-white text-[#111113] shadow-[inset_0_0_0_1px_rgba(17,17,19,0.22)]', dot: '#111113' },
+  orange: { cls: 'bg-[#111113] text-white', dot: null },
+  neutral: { cls: 'bg-[#F2F2F5] text-[#3A3A3F]', dot: null },
+  muted: { cls: 'bg-[#F4F4F6] text-[#6B6B72]', dot: null },
+  success: { cls: 'bg-[#111113] text-white', dot: null },
 };
 
 export default function StatusBadge({ status, label, tone, className = '' }) {

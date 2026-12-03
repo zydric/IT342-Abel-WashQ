@@ -120,12 +120,11 @@ export default function LoginPage() {
         {/* 60x60 Liquid Glass Sudsy Hero Emblem (no extra border box) */}
         <header className="text-center mb-8">
           <img
-            src="/brand/sudsy-icon-128.webp"
+            src="/brand/sudsy-mark-mono.svg"
             alt="Sudsy"
-            width="60"
-            height="60"
-            style={{ boxShadow: '0 10px 24px -8px rgba(22, 119, 242, 0.28)' }}
-            className="w-[60px] h-[60px] mx-auto mb-5 rounded-[16px]"
+            width="52"
+            height="52"
+            className="w-[52px] h-[52px] mx-auto mb-5"
           />
           <h1 className="text-[28px] font-semibold text-fg-primary tracking-[-0.03em] leading-tight">
             Sign in to Sudsy
@@ -140,7 +139,7 @@ export default function LoginPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="mb-5 px-4 py-3 rounded-[14px] bg-[#FFF4ED] text-[#B84309] text-[13px] font-medium"
+              className="mb-5 px-4 py-3 rounded-[14px] bg-[#F2F2F5] text-[#0D0D0F] text-[13px] font-medium"
             >
               {errorMsg}
             </div>
@@ -167,7 +166,7 @@ export default function LoginPage() {
                 className="apple-input"
               />
               {fieldErrors.email && (
-                <p className="text-[12px] font-medium text-[#B84309] mt-1.5">
+                <p className="text-[12px] font-medium text-[#0D0D0F] mt-1.5">
                   {fieldErrors.email}
                 </p>
               )}
@@ -203,7 +202,7 @@ export default function LoginPage() {
                 </button>
               </div>
               {fieldErrors.password && (
-                <p className="text-[12px] font-medium text-[#B84309] mt-1.5">
+                <p className="text-[12px] font-medium text-[#0D0D0F] mt-1.5">
                   {fieldErrors.password}
                 </p>
               )}

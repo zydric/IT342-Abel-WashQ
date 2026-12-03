@@ -8,21 +8,21 @@
 :root {
   color-scheme: light;
 
-  /* Luminous Studio White-to-Ice-Alabaster Canvas (~85% White) */
-  --bg-canvas: #f6f9fc;
+  /* Pure Neutral Luminous Studio White Canvas */
+  --bg-canvas: #f4f4f6;
   --bg-canvas-gradient:
-    radial-gradient(ellipse 88% 46% at 50% -10%, rgba(48, 150, 255, 0.055) 0%, rgba(255, 255, 255, 0.78) 48%, transparent 78%),
-    linear-gradient(180deg, #ffffff 0%, #fbfcfe 44%, #f6f9fc 100%);
+    radial-gradient(ellipse 92% 48% at 50% -10%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.78) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #fafafb 44%, #f4f4f6 100%);
   --bg-surface: #ffffff;
-  --bg-surface-subtle: #f4f6f9;
+  --bg-surface-subtle: #f4f4f6;
   --bg-surface-hover: rgba(13, 13, 15, 0.035);
 
   /* Liquid Glass */
-  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg: rgba(255, 255, 255, 0.76);
   --glass-bg-strong: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(13, 13, 15, 0.065);
+  --glass-border: rgba(13, 13, 15, 0.07);
 
-  /* 3-Tier Ink Ramp (WCAG AA/AAA verified on #FFFFFF & #F6F9FC) */
+  /* 3-Tier Ink Ramp (WCAG AA/AAA verified on #FFFFFF & #F4F4F6) */
   --text-primary: #0d0d0f;
   --text-secondary: #48484d;
   --text-muted: #6b6b72;
@@ -32,23 +32,22 @@
   --border-strong: rgba(13, 13, 15, 0.15);
   --border-subtle: rgba(13, 13, 15, 0.05);
 
-  /* Cerulean Sky Blue — Primary Signal */
-  --accent: #1677f2;
-  --accent-hover: #0e63d4;
-  --accent-active: #0c56ba;
-  --accent-soft: #eff6ff;
-  --accent-fill: rgba(22, 119, 242, 0.04);
-  --accent-border: rgba(22, 119, 242, 0.30);
+  /* Pure Obsidian Monochrome Signal */
+  --accent: #111113;
+  --accent-hover: #26262a;
+  --accent-active: #000000;
+  --accent-soft: #f2f2f5;
+  --accent-fill: rgba(17, 17, 19, 0.03);
+  --accent-border: rgba(17, 17, 19, 0.22);
 
-  /* Warm Sunlit Yellow — Active Cycle Warmth (In Progress) */
-  --yellow-dot: #f5b82e;
-  --yellow-bg: #fef9e7;
-  --yellow-ink: #8a5a00;
+  /* Monochrome Status Tokens */
+  --yellow-dot: #111113;
+  --yellow-bg: #ffffff;
+  --yellow-ink: #111113;
 
-  /* Crisp Tangerine Orange — Operational Urgency (Filling Up / Ready for Pickup) */
-  --orange-dot: #f97316;
-  --orange-bg: #fff4ed;
-  --orange-ink: #b84309;
+  --orange-dot: #111113;
+  --orange-bg: #111113;
+  --orange-ink: #ffffff;
 
   /* Neutral Status Tints */
   --neutral-pill-bg: #f1f3f6;
@@ -147,7 +146,7 @@ body::before {
 
 .studio-card-hero {
   background:
-    radial-gradient(ellipse 85% 65% at 50% -20%, rgba(22, 119, 242, 0.045) 0%, transparent 72%),
+    radial-gradient(ellipse 85% 65% at 50% -20%, rgba(17, 17, 19, 0.03) 0%, transparent 72%),
     #ffffff;
   border-radius: 28px;
   box-shadow: var(--shadow-card);
@@ -230,8 +229,8 @@ body::before {
   background-color: #ffffff;
   border-color: var(--accent);
   box-shadow:
-    0 0 0 3.5px rgba(22, 119, 242, 0.14),
-    0 2px 8px rgba(22, 119, 242, 0.07);
+    0 0 0 3.5px rgba(17, 17, 19, 0.10),
+    0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .apple-input:disabled {
@@ -245,7 +244,7 @@ body::before {
 }
 
 .apple-input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3.5px rgba(249, 115, 22, 0.16);
+  box-shadow: 0 0 0 3.5px rgba(17, 17, 19, 0.16);
 }
 
 /* Smooth Grid-Template-Rows Accordion */

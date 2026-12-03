@@ -82,12 +82,11 @@ export default function RegisterPage() {
       <main className="w-full max-w-[500px] relative z-10">
         <header className="text-center mb-8">
           <img
-            src="/brand/sudsy-icon-128.webp"
+            src="/brand/sudsy-mark-mono.svg"
             alt="Sudsy"
-            width="60"
-            height="60"
-            style={{ boxShadow: '0 10px 24px -8px rgba(22, 119, 242, 0.28)' }}
-            className="w-[60px] h-[60px] mx-auto mb-5 rounded-[16px]"
+            width="52"
+            height="52"
+            className="w-[52px] h-[52px] mx-auto mb-5"
           />
           <h1 className="text-[28px] font-semibold text-fg-primary tracking-[-0.03em] leading-tight">
             Create your Sudsy account
@@ -101,7 +100,7 @@ export default function RegisterPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="mb-5 px-4 py-3 rounded-[14px] bg-[#FFF4ED] text-[#B84309] text-[13px] font-medium"
+              className="mb-5 px-4 py-3 rounded-[14px] bg-[#F2F2F5] text-[#0D0D0F] text-[13px] font-medium"
             >
               {errorMsg}
             </div>
@@ -110,7 +109,7 @@ export default function RegisterPage() {
           {successMsg && (
             <div
               role="status"
-              className="mb-5 px-4 py-3 rounded-[14px] bg-[#EFF6FF] text-[#0E63D4] text-[13px] font-medium"
+              className="mb-5 px-4 py-3 rounded-[14px] bg-[#F2F2F5] text-[#48484D] text-[13px] font-medium"
             >
               {successMsg}
             </div>
@@ -135,7 +134,7 @@ export default function RegisterPage() {
                   className="apple-input"
                 />
                 {fieldErrors.firstName && (
-                  <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.firstName}</p>
+                  <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.firstName}</p>
                 )}
               </div>
 
@@ -156,7 +155,7 @@ export default function RegisterPage() {
                   className="apple-input"
                 />
                 {fieldErrors.lastName && (
-                  <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.lastName}</p>
+                  <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.lastName}</p>
                 )}
               </div>
             </div>
@@ -178,7 +177,7 @@ export default function RegisterPage() {
                 className="apple-input"
               />
               {fieldErrors.email && (
-                <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.email}</p>
+                <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.email}</p>
               )}
             </div>
 
@@ -210,7 +209,7 @@ export default function RegisterPage() {
                   </button>
                 </div>
                 {fieldErrors.password && (
-                  <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.password}</p>
+                  <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.password}</p>
                 )}
               </div>
 
@@ -241,7 +240,7 @@ export default function RegisterPage() {
                   </button>
                 </div>
                 {fieldErrors.confirmPassword && (
-                  <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.confirmPassword}</p>
+                  <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.confirmPassword}</p>
                 )}
               </div>
             </div>
@@ -264,7 +263,7 @@ export default function RegisterPage() {
                   className="apple-input tabular"
                 />
                 {fieldErrors.contactNumber && (
-                  <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.contactNumber}</p>
+                  <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.contactNumber}</p>
                 )}
               </div>
 
@@ -285,7 +284,7 @@ export default function RegisterPage() {
                   className="apple-input"
                 />
                 {fieldErrors.address && (
-                  <p className="text-[12px] font-medium text-[#B84309] mt-1">{fieldErrors.address}</p>
+                  <p className="text-[12px] font-medium text-[#0D0D0F] mt-1">{fieldErrors.address}</p>
                 )}
               </div>
             </div>

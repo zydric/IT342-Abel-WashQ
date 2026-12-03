@@ -48,7 +48,7 @@ export default function AvatarUpload({ user, onAvatarUpdated }) {
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-7 border-b border-black/[0.06]">
-      <div className="w-20 h-20 rounded-full overflow-hidden bg-[#EFF6FF] text-accent flex items-center justify-center shrink-0">
+      <div className="w-20 h-20 rounded-full overflow-hidden bg-[#F2F2F5] text-accent flex items-center justify-center shrink-0">
         {hasPhoto ? (
           <img
             src={user.profilePictureUrl}

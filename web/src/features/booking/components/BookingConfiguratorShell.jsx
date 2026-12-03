@@ -58,7 +58,7 @@ export default function BookingConfiguratorShell({
                       isCompleted
                         ? 'bg-accent text-white'
                         : isActive
-                        ? 'bg-[#EFF6FF] text-accent'
+                        ? 'bg-[#F2F2F5] text-accent'
                         : 'bg-black/[0.06] text-fg-muted'
                     }`}
                   >

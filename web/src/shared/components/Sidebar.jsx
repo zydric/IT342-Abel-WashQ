@@ -44,7 +44,7 @@ export default function Sidebar({ user, onLogout }) {
           className="flex items-center gap-2 text-fg-primary font-semibold text-[16px] tracking-[-0.02em]"
         >
           <img
-            src="/brand/sudsy-mark-color.svg"
+            src="/brand/sudsy-mark-mono.svg"
             alt="Sudsy"
             width="28"
             height="28"
@@ -52,7 +52,7 @@ export default function Sidebar({ user, onLogout }) {
           />
           <span>Sudsy</span>
         </Link>
-        <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#0E63D4] text-[11px] font-medium">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#F2F2F5] text-[#48484D] text-[11px] font-medium">
           {user?.role === 'ADMIN' ? 'Admin' : 'Staff'}
         </span>
       </div>
@@ -133,14 +133,14 @@ export default function Sidebar({ user, onLogout }) {
             className="flex items-center gap-2 text-fg-primary font-semibold text-[15px] tracking-[-0.02em]"
           >
             <img
-              src="/brand/sudsy-mark-color.svg"
+              src="/brand/sudsy-mark-mono.svg"
               alt="Sudsy"
               width="28"
               height="28"
               className="w-7 h-7 shrink-0"
             />
             <span>Sudsy</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#0E63D4] text-[11px] font-medium">
+            <span className="px-2 py-0.5 rounded-full bg-[#F2F2F5] text-[#48484D] text-[11px] font-medium">
               {user?.role === 'ADMIN' ? 'Admin' : 'Staff'}
             </span>
           </Link>

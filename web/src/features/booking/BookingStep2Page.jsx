@@ -195,7 +195,7 @@ export default function BookingStep2Page() {
 
         {error ? (
           <div className="studio-card p-8 text-center">
-            <p className="text-[14px] font-medium text-[#B84309] mb-4">{error}</p>
+            <p className="text-[14px] font-medium text-[#0D0D0F] mb-4">{error}</p>
             <Button variant="secondary" size="sm" onClick={() => fetchSlots(selectedDate)}>
               Retry
             </Button>
@@ -240,13 +240,13 @@ export default function BookingStep2Page() {
                   onClick={() => setSelectedSlot(slot)}
                   className={`pressable text-left p-4 rounded-[20px] transition-all duration-200 space-y-3 ${
                     isFull
-                      ? 'bg-[#F4F6F9] text-fg-muted cursor-not-allowed opacity-55'
+                      ? 'bg-[#F4F4F6] text-fg-muted cursor-not-allowed opacity-55'
                       : isSelected
-                      ? 'bg-[rgba(22,119,242,0.04)] shadow-[0_0_0_1.5px_#1677F2,0_10px_28px_-12px_rgba(22,119,242,0.16)]'
+                      ? 'bg-white shadow-[0_0_0_1.5px_#111113,0_10px_28px_-12px_rgba(0,0,0,0.12)]'
                       : 'studio-card hover:shadow-card-hover'
                   }`}
                 >
-                  {/* Layer 1: Time Window + Concise Availability / Tangerine Urgency */}
+                  {/* Layer 1: Time Window + Concise Availability */}
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`tabular text-[15px] font-semibold tracking-[-0.015em] ${
@@ -261,13 +261,13 @@ export default function BookingStep2Page() {
                         Full
                       </span>
                     ) : isUrgent ? (
-                      <span className="tabular px-2 py-0.5 rounded-full bg-[#FFF4ED] text-[#B84309] text-[12px] font-medium shrink-0">
+                      <span className="tabular px-2 py-0.5 rounded-full bg-white text-[#111113] shadow-[inset_0_0_0_1px_rgba(17,17,19,0.22)] text-[12px] font-medium shrink-0">
                         {remaining} left
                       </span>
                     ) : (
                       <span
                         className={`tabular text-[12px] font-medium shrink-0 ${
-                          isSelected ? 'text-accent font-semibold' : 'text-fg-secondary'
+                          isSelected ? 'text-fg-primary font-semibold' : 'text-fg-secondary'
                         }`}
                       >
                         {remaining} left
@@ -275,16 +275,12 @@ export default function BookingStep2Page() {
                     )}
                   </div>
 
-                  {/* Layer 2: Capacity Bar (Blue normal, Tangerine Orange urgent, Gray full) */}
-                  <div className="h-[4px] w-full rounded-full bg-black/[0.07] overflow-hidden">
+                  {/* Layer 2: Monochrome Capacity Bar */}
+                  <div className="h-[4px] w-full rounded-full bg-black/[0.08] overflow-hidden">
                     <div
                       style={{ width: `${fillPct}%` }}
                       className={`h-full rounded-full transition-all duration-300 ${
-                        isFull
-                          ? 'bg-[#9CA3AF]'
-                          : isUrgent
-                          ? 'bg-[#F97316]'
-                          : 'bg-accent'
+                        isFull ? 'bg-[#6B6B72]' : 'bg-[#111113]'
                       }`}
                     />
                   </div>
