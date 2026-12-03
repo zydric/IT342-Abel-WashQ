@@ -7,46 +7,38 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"Switzer"', 'system-ui', 'sans-serif'],
       },
       colors: {
-        primary: {
-          DEFAULT: '#1D4ED8',
-          light: '#DBEAFE',
-          dark: '#1E3A8A',
+        canvas: 'var(--bg-canvas)',
+        surface: 'var(--bg-surface)',
+        'surface-subtle': 'var(--bg-surface-subtle)',
+        fg: {
+          primary: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
         },
-        accent: '#0EA5E9',
-        success: '#16A34A',
-        warning: '#D97706',
-        error: '#DC2626',
-        neutral: {
-          50: '#F8FAFC',
-          100: '#F1F5F9',
-          400: '#94A3B8',
-          700: '#334155',
-          900: '#0F172A',
+        accent: {
+          DEFAULT: 'var(--accent)',
+          hover: 'var(--accent-hover)',
+          active: 'var(--accent-active)',
+          soft: 'var(--accent-soft)',
+          border: 'var(--accent-border)',
         },
-      },
-      fontSize: {
-        h1: ['32px', { lineHeight: '1.2', fontWeight: '700' }],
-        h2: ['24px', { lineHeight: '1.3', fontWeight: '600' }],
-        h3: ['18px', { lineHeight: '1.4', fontWeight: '600' }],
-        body: ['14px', { lineHeight: '1.5', fontWeight: '400' }],
-        caption: ['12px', { lineHeight: '1.5', fontWeight: '400' }],
-      },
-      borderRadius: {
-        card: '16px',
-        btn: '8px',
-        badge: '9999px',
       },
       boxShadow: {
-        card: '0 1px 3px rgba(0,0,0,0.1)',
-        elevated: '0 4px 12px rgba(0,0,0,0.1)',
+        card: 'var(--shadow-card)',
+        'card-hover': 'var(--shadow-card-hover)',
+        glass: 'var(--shadow-glass)',
+        overlay: 'var(--shadow-overlay)',
       },
       maxWidth: {
-        content: '1280px',
+        content: '1100px',
+        flow: '980px',
+        narrow: '660px',
       },
       zIndex: {
+        fade: '32',
         sidebar: '40',
         navbar: '50',
         modal: '60',
@@ -55,4 +47,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

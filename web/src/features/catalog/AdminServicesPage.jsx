@@ -2,31 +2,39 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../shared/components/Sidebar';
 import ServiceFormModal from './components/ServiceFormModal';
-import { getServices, createService, updateService, deactivateService } from './api/serviceApi';
-
-const WasherIcon = () => (
-  <svg className="w-8 h-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-  </svg>
-);
-
-const PlusIcon = () => (
-  <svg className="w-5 h-5 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 4v16m8-8H4" />
-  </svg>
-);
+import Button from '../../shared/components/ui/Button';
+import StatusBadge from '../../shared/components/ui/StatusBadge';
+import Dialog from '../../shared/components/ui/Dialog';
+import Toast from '../../shared/components/ui/Toast';
+import { SearchIcon } from '../../shared/components/ui/Icons';
+import { getServices, createService, updateService } from './api/serviceApi';
 
 export default function AdminServicesPage() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  
+
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
-  
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
+  const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [toggling, setToggling] = useState(false);
   const [search, setSearch] = useState('');
+
+  const fetchServices = async () => {
+    setLoading(true);
+    try {
+      const res = await getServices();
+      const data = Array.isArray(res.data) ? res.data : res.data?.data || [];
+      setServices(data);
+    } catch {
+      setToast({ message: 'Failed to load services.', type: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (user.role !== 'ADMIN') {
@@ -36,58 +44,47 @@ export default function AdminServicesPage() {
     fetchServices();
   }, []);
 
-  const fetchServices = async () => {
-    setLoading(true);
-    try {
-      const res = await getServices();
-      const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-      setServices(data);
-    } catch (err) {
-      showToast('Failed to load services', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
-
   const handleCreateOrUpdate = async (formData) => {
+    if (selectedService) {
+      await updateService(selectedService.id, formData);
+      setToast({ message: 'Service updated.', type: 'success' });
+    } else {
+      await createService(formData);
+      setToast({ message: 'Service created.', type: 'success' });
+    }
+    fetchServices();
+  };
+
+  const executeToggleActive = async (service) => {
+    setToggling(true);
+    const nextActive = !service.isActive;
     try {
-      if (selectedService) {
-        await updateService(selectedService.id, formData);
-        showToast('Service updated successfully');
-      } else {
-        await createService(formData);
-        showToast('Service created successfully');
-      }
+      await updateService(service.id, { ...service, isActive: nextActive });
+      setToast({
+        message: nextActive ? `${service.name} activated.` : `${service.name} deactivated.`,
+        type: 'success',
+      });
+      setDeactivateTarget(null);
       fetchServices();
-    } catch (err) {
-      throw err; // Let modal handle error display
+    } catch {
+      setToast({ message: 'Failed to update service status.', type: 'error' });
+    } finally {
+      setToggling(false);
     }
   };
 
-  const handleToggleActive = async (service) => {
-    const action = service.isActive ? 'deactivate' : 'activate';
-    if (service.isActive && !window.confirm(`Are you sure you want to deactivate "${service.name}"? It will no longer be visible to customers.`)) {
-      return;
-    }
-
-    try {
-      await updateService(service.id, { ...service, isActive: !service.isActive });
-      showToast(`Service ${action}d successfully`);
-      fetchServices();
-    } catch (err) {
-      showToast(`Failed to ${action} service`, 'error');
-    }
+  const handleToggleRequest = (service) => {
+    if (service.isActive) setDeactivateTarget(service);
+    else executeToggleActive(service);
   };
 
   const filteredServices = useMemo(() => {
-    return services.filter(s => 
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.description?.toLowerCase().includes(search.toLowerCase())
+    const q = search.trim().toLowerCase();
+    if (!q) return services;
+    return services.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description?.toLowerCase().includes(q)
     );
   }, [services, search]);
 
@@ -98,147 +95,155 @@ export default function AdminServicesPage() {
   };
 
   return (
-    <div className="h-screen flex bg-[#F8FAFC] overflow-hidden">
+    <div className="min-h-screen flex">
       <Sidebar user={user} onLogout={handleLogout} />
 
-      <main className="flex-1 w-full px-4 py-8 md:px-8 overflow-y-auto overflow-x-hidden">
-        
-        <header className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-neutral-900 tracking-tight">Service Management</h1>
-            <p className="text-neutral-500 mt-1">Configure and manage your laundry service catalog</p>
-          </div>
-          <button 
-            onClick={() => { setSelectedService(null); setIsModalOpen(true); }}
-            className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-bold uppercase tracking-widest text-xs px-6 py-3.5 rounded-xl transition-all shadow-btn shadow-primary/20"
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pt-20 pb-16 md:py-8 space-y-6 max-w-[1160px]">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <h1 className="text-[28px] sm:text-[32px] font-semibold text-fg-primary tracking-[-0.03em] leading-tight">
+            Service Catalog
+          </h1>
+          <Button
+            onClick={() => {
+              setSelectedService(null);
+              setIsModalOpen(true);
+            }}
           >
-            <PlusIcon />
             Add Service
-          </button>
+          </Button>
         </header>
 
-        {/* Filters */}
-        <div className="mb-8 max-w-md relative">
-          <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input 
-            type="text" 
-            placeholder="Search services..."
+        {/* Search */}
+        <div className="relative max-w-xs">
+          <SearchIcon className="w-4 h-4 text-fg-muted absolute top-1/2 -translate-y-1/2 left-3.5 pointer-events-none" />
+          <input
+            type="search"
+            placeholder="Filter services…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-white border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none shadow-sm transition-all"
+            className="apple-input !min-h-[40px] !pl-10 !py-2 !rounded-full"
           />
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="bg-white rounded-[24px] p-8 shadow-card border border-neutral-100 animate-pulse">
-                <div className="w-12 h-12 bg-neutral-100 rounded-xl mb-6" />
-                <div className="h-6 bg-neutral-100 rounded w-3/4 mb-4" />
-                <div className="h-4 bg-neutral-100 rounded w-full mb-2" />
-                <div className="h-4 bg-neutral-100 rounded w-2/3 mb-8" />
-                <div className="h-10 bg-neutral-50 rounded-lg" />
-              </div>
-            ))}
+        {/* Luminous Services List */}
+        <section className="studio-card overflow-hidden">
+          <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-surface-subtle/70 border-b border-black/[0.05] text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">
+            <span className="col-span-5">Service</span>
+            <span className="col-span-2">Rate</span>
+            <span className="col-span-2">Turnaround</span>
+            <span className="col-span-3 text-right">Actions</span>
           </div>
-        ) : filteredServices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 bg-white rounded-[32px] border border-dashed border-neutral-300">
-            <div className="w-20 h-20 bg-neutral-50 rounded-full flex items-center justify-center mb-6">
-              <svg className="w-10 h-10 text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-bold text-neutral-900 mb-2">No services found</h3>
-            <p className="text-neutral-500 mb-8 max-w-xs text-center">Get started by creating your first laundry service for your customers.</p>
-            <button 
-              onClick={() => setIsModalOpen(true)}
-              className="bg-primary text-white font-bold uppercase tracking-widest text-xs px-8 py-3 rounded-xl hover:bg-primary-dark transition-all"
-            >
-              Add Your First Service
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredServices.map((service) => (
-              <div 
-                key={service.id} 
-                className={`group bg-white rounded-[24px] p-8 shadow-card border border-neutral-100 relative transition-all duration-300 hover:shadow-elevated hover:-translate-y-1 ${
-                  !service.isActive ? 'opacity-70 grayscale-[0.5]' : ''
-                }`}
-              >
-                {/* Status Dot */}
-                <div className={`absolute top-6 right-6 w-2.5 h-2.5 rounded-full ${service.isActive ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : 'bg-neutral-300'}`} />
-                
-                <div className="w-14 h-14 bg-primary/5 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                  <WasherIcon />
-                </div>
-                
-                <h3 className={`text-xl font-bold text-neutral-900 mb-2 ${!service.isActive ? 'line-through text-neutral-400' : ''}`}>
-                  {service.name}
-                </h3>
-                
-                <p className="text-neutral-500 text-sm leading-relaxed mb-6 line-clamp-2 min-h-[40px]">
-                  {service.description || 'No description provided.'}
-                </p>
-                
-                <div className="flex flex-col gap-1 mb-8">
-                  <span className="text-2xl font-bold text-primary tracking-tight">
-                    ₱{service.pricePerKg?.toFixed(2)} <span className="text-xs font-semibold text-neutral-400 uppercase">/ kg</span>
-                  </span>
-                  <span className="text-sm font-medium text-neutral-400 flex items-center gap-1.5 uppercase tracking-wide">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    ~{service.estimatedDurationHours} hours turnaround
-                  </span>
-                </div>
 
-                <div className="pt-6 border-t border-neutral-50 flex items-center gap-3">
-                  <button 
-                    onClick={() => { setSelectedService(service); setIsModalOpen(true); }}
-                    className="flex-1 px-4 py-2.5 border border-neutral-200 rounded-xl text-xs font-bold uppercase tracking-widest text-neutral-600 hover:bg-neutral-50 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button 
-                    onClick={() => handleToggleActive(service)}
-                    className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all ${
-                      service.isActive 
-                        ? 'bg-red-50 text-red-600 hover:bg-red-100' 
-                        : 'bg-green-50 text-green-600 hover:bg-green-100'
-                    }`}
-                  >
-                    {service.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
+          {loading ? (
+            <div className="divide-y divide-black/[0.05]">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="px-5 py-5 animate-pulse flex items-center justify-between gap-4">
+                  <div className="h-4 w-56 rounded bg-black/[0.06]" />
+                  <div className="h-8 w-32 rounded-full bg-black/[0.05]" />
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          ) : filteredServices.length === 0 ? (
+            <div className="px-5 py-14 text-center">
+              <p className="text-[15px] font-semibold text-fg-primary">No services found</p>
+              <p className="text-[13px] text-fg-muted mt-1">Add a wash cycle to publish it.</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-black/[0.05]">
+              {filteredServices.map((service) => (
+                <div
+                  key={service.id}
+                  className="px-5 py-4 hover:bg-black/[0.015] transition-colors grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center"
+                >
+                  <div className="md:col-span-5 min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <p className="text-[15px] font-semibold text-fg-primary truncate">
+                        {service.name}
+                      </p>
+                      <StatusBadge
+                        tone={service.isActive ? 'success' : 'neutral'}
+                        label={service.isActive ? 'Active' : 'Inactive'}
+                      />
+                    </div>
+                    {service.description && (
+                      <p className="text-[13px] text-fg-muted truncate mt-0.5">
+                        {service.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-2 tabular text-[15px] font-semibold text-fg-primary">
+                    ₱{Number(service.pricePerKg ?? 0).toFixed(2)}
+                    <span className="text-[12px] font-normal text-fg-muted"> / kg</span>
+                  </div>
+
+                  <div className="md:col-span-2 tabular text-[13px] text-fg-secondary">
+                    ~{service.estimatedDurationHours} hrs
+                  </div>
+
+                  <div className="md:col-span-3 flex items-center md:justify-end gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedService(service);
+                        setIsModalOpen(true);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant={service.isActive ? 'danger-outline' : 'subtle'}
+                      size="sm"
+                      onClick={() => handleToggleRequest(service)}
+                    >
+                      {service.isActive ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
 
-      <ServiceFormModal 
+      <ServiceFormModal
         isOpen={isModalOpen}
-        onClose={() => { setIsModalOpen(false); setSelectedService(null); }}
+        onClose={() => setIsModalOpen(false)}
         onSave={handleCreateOrUpdate}
         service={selectedService}
       />
 
-      {/* Toast Notification */}
-      {toast && (
-        <div className="fixed bottom-8 right-8 z-[100] animate-in fade-in slide-in-from-bottom-5">
-          <div className={`rounded-2xl px-6 py-4 shadow-elevated flex items-center gap-3 text-sm font-bold tracking-tight text-white ${
-            toast.type === 'error' ? 'bg-red-600' : 'bg-neutral-900 border border-white/10'
-          }`}>
-            {toast.type === 'error' ? (
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-            ) : (
-              <svg className="w-5 h-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-            )}
-            {toast.message}
-          </div>
+      <Dialog
+        open={Boolean(deactivateTarget)}
+        onClose={() => !toggling && setDeactivateTarget(null)}
+        title="Deactivate service?"
+        description="Customers will no longer see this service in the catalog."
+      >
+        <p className="text-[14px] text-fg-secondary mb-6 leading-relaxed">
+          Hide{' '}
+          <span className="font-semibold text-fg-primary">{deactivateTarget?.name}</span> from
+          new bookings? Existing orders remain unaffected.
+        </p>
+        <div className="flex items-center justify-end gap-2.5">
+          <Button
+            variant="secondary"
+            onClick={() => setDeactivateTarget(null)}
+            disabled={toggling}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            loading={toggling}
+            onClick={() => executeToggleActive(deactivateTarget)}
+          >
+            Deactivate
+          </Button>
         </div>
-      )}
+      </Dialog>
+
+      <Toast message={toast?.message} type={toast?.type} onClose={() => setToast(null)} />
     </div>
   );
 }

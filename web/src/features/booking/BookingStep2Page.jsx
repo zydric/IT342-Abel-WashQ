@@ -1,79 +1,18 @@
-import { useEffect, useState, useMemo } from 'react';
-import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { getSlots } from '../timeslot/api/slotApi';
 import { getServices } from '../catalog/api/serviceApi';
-import Navbar from '../../shared/components/Navbar';
+import BookingConfiguratorShell from './components/BookingConfiguratorShell';
+import Button from '../../shared/components/ui/Button';
 
-// ─── Progress Stepper ─────────────────────────────────────────────────────────
-const STEPS = [
-  { number: 1, label: 'Select Service' },
-  { number: 2, label: 'Select Time Slot' },
-  { number: 3, label: 'Confirm & Pay' },
-];
-
-function ProgressStepper({ current }) {
-  return (
-    <div className="flex items-center justify-center w-full mb-10">
-      {STEPS.map((step, idx) => {
-        const isActive = step.number === current;
-        const isCompleted = step.number < current;
-        const isLast = idx === STEPS.length - 1;
-
-        return (
-          <div key={step.number} className="flex items-center">
-            {/* Circle + label */}
-            <div className="flex flex-col items-center gap-1.5">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-caption font-bold transition-colors ${
-                  isActive
-                    ? 'bg-primary text-white'
-                    : isCompleted
-                    ? 'bg-primary text-white'
-                    : 'bg-white border-2 border-neutral-400 text-neutral-400'
-                }`}
-              >
-                {isCompleted ? (
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                ) : (
-                  step.number
-                )}
-              </div>
-              <span
-                className={`text-caption whitespace-nowrap ${
-                  isActive ? 'text-primary font-semibold' : 'text-neutral-400'
-                }`}
-              >
-                {step.label}
-              </span>
-            </div>
-
-            {/* Connector line */}
-            {!isLast && (
-              <div
-                className={`h-0.5 w-16 sm:w-24 mx-2 mb-5 transition-colors ${
-                  isCompleted ? 'bg-primary' : 'bg-neutral-200'
-                }`}
-              />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ─── Format Time Helper ───────────────────────────────────────────────────────
 function formatTime(timeStr) {
   if (!timeStr) return '';
   const [hours, minutes] = timeStr.split(':');
   const d = new Date();
-  d.setHours(hours, minutes);
+  d.setHours(Number(hours), Number(minutes), 0, 0);
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function BookingStep2Page() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -88,34 +27,37 @@ export default function BookingStep2Page() {
   const [slots, setSlots] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
+
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
     const offset = today.getTimezoneOffset() * 60000;
     return new Date(today.getTime() - offset).toISOString().split('T')[0];
   });
   const [selectedSlot, setSelectedSlot] = useState(null);
-  const [weight, setWeight] = useState(0);
+  const [weight, setWeight] = useState(3);
 
-  // Generate next 7 days
   const upcomingDates = useMemo(() => {
     const dates = [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     for (let i = 0; i < 7; i++) {
-        const d = new Date(today);
-        d.setDate(today.getDate() + i);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        const dateStr = `${yyyy}-${mm}-${dd}`;
-        dates.push({
-            dateStr,
-            dayName: d.toLocaleDateString('en-US', { weekday: 'short' }),
-            dateNumber: d.getDate(),
-            fullDateLabel: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-        });
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+      dates.push({
+        dateStr,
+        dayName: i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }),
+        dateNumber: d.getDate(),
+        fullDateLabel: d.toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric',
+        }),
+      });
     }
     return dates;
   }, []);
@@ -128,265 +70,268 @@ export default function BookingStep2Page() {
 
     let cancelled = false;
     getServices()
-      .then(res => {
+      .then((res) => {
         if (cancelled) return;
         const raw = res.data;
-        const list = Array.isArray(raw) ? raw : (raw?.data ?? []);
-        const found = list.find(s => s.id === serviceId);
-        if (found) {
-            setService(found);
-        } else {
-            navigate('/services');
-        }
+        const list = Array.isArray(raw) ? raw : raw?.data ?? [];
+        const found = list.find((s) => s.id === serviceId);
+        if (found) setService(found);
+        else navigate('/services');
       })
-      .catch(err => console.error('Failed to load service:', err));
+      .catch(() => {});
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [serviceId, navigate]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const fetchSlots = useCallback((dateStr) => {
     setLoading(true);
     setError(null);
-    setSelectedSlot(null); // Reset slot on date change
+    setSelectedSlot(null);
 
-    getSlots(selectedDate)
-      .then(res => {
-        if (cancelled) return;
+    getSlots(dateStr)
+      .then((res) => {
         const raw = res.data;
-        const list = Array.isArray(raw) ? raw : (raw?.data ?? []);
+        const list = Array.isArray(raw) ? raw : raw?.data ?? [];
         setSlots(list);
       })
-      .catch(err => {
-        if (cancelled) return;
-        setError('Could not load time slots. Please refresh.');
+      .catch(() => {
+        setError('Could not load time slots for this date.');
       })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [selectedDate]);
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    fetchSlots(selectedDate);
+  }, [selectedDate, fetchSlots]);
+
+  const canContinue = Boolean(selectedDate && selectedSlot && weight >= 1);
 
   const handleContinue = () => {
-    if (!selectedSlot) return;
+    if (!canContinue) return;
     navigate(`/book/step3?serviceId=${serviceId}&slotId=${selectedSlot.id}`, {
-      state: { service, slot: selectedSlot, weight }
+      state: { service, slot: selectedSlot, weight },
     });
   };
 
-  const handleBack = () => {
-    navigate(`/book/step1?serviceId=${serviceId}`);
-  };
-
-  const selectedDateInfo = upcomingDates.find(d => d.dateStr === selectedDate);
+  const selectedDateInfo = upcomingDates.find((d) => d.dateStr === selectedDate);
   const price = Number(service?.pricePerKg ?? service?.price_per_kg ?? 0);
-  const estimatedTotal = price * weight;
+  const estimatedTotal = service ? price * weight : null;
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col">
-      <Navbar />
+    <BookingConfiguratorShell
+      step={2}
+      title="Pick a slot & load weight"
+      subtitle="Slots lock in real time when you confirm at checkout."
+      service={service}
+      dateLabel={selectedDateInfo?.fullDateLabel}
+      slotLabel={
+        selectedSlot
+          ? `${formatTime(selectedSlot.startTime)} – ${formatTime(selectedSlot.endTime)}`
+          : null
+      }
+      weight={weight}
+      estimatedTotal={estimatedTotal}
+      primaryLabel="Continue to Review"
+      primaryDisabled={!canContinue}
+      onPrimary={handleContinue}
+      onBack={() => navigate(`/book/step1?serviceId=${serviceId}`)}
+      backLabel="Change Service"
+      primaryId="booking-step2-continue"
+      backId="booking-step2-back"
+    >
+      {/* 7-Day Date Pill Strip */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[14px] font-semibold text-fg-primary">Drop-off Date</h2>
+          <span className="tabular text-[12px] text-fg-muted">
+            {selectedDateInfo?.fullDateLabel}
+          </span>
+        </div>
 
-      <main className="flex-1 w-full max-w-[1024px] mx-auto px-4 md:px-6 py-10 pb-32">
-        <ProgressStepper current={2} />
+        <div
+          role="tablist"
+          aria-label="Select drop-off date"
+          className="flex gap-2 overflow-x-auto hide-scrollbar p-1.5 rounded-[20px] bg-[#EEF2F6]"
+        >
+          {upcomingDates.map((item) => {
+            const isSelected = item.dateStr === selectedDate;
+            return (
+              <button
+                key={item.dateStr}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setSelectedDate(item.dateStr)}
+                className={`pressable flex-1 min-w-[64px] py-2.5 px-2 rounded-[14px] flex flex-col items-center justify-center transition-all duration-200 ${
+                  isSelected
+                    ? 'bg-white text-fg-primary shadow-[0_2px_8px_rgba(15,23,42,0.09),0_0_0_1px_rgba(13,13,15,0.04)]'
+                    : 'text-fg-secondary hover:text-fg-primary'
+                }`}
+              >
+                <span className={`text-[11px] font-medium ${isSelected ? 'text-accent' : 'text-fg-muted'}`}>
+                  {item.dayName}
+                </span>
+                <span className="tabular text-[18px] font-semibold leading-tight mt-0.5">
+                  {item.dateNumber}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* ── Left Column: Slots ─────────────────────────────────────── */}
-          <div className="w-full lg:w-[65%]">
-            
-            {/* Date Picker Strip */}
-            <div className="flex gap-2 overflow-x-auto pb-4 mb-4 hide-scrollbar">
-                {upcomingDates.map((item) => {
-                    const isSelected = item.dateStr === selectedDate;
-                    return (
-                        <button
-                            key={item.dateStr}
-                            onClick={() => setSelectedDate(item.dateStr)}
-                            className={`flex flex-col items-center justify-center min-w-[56px] h-[72px] rounded-lg border shrink-0 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                                isSelected 
-                                ? 'bg-primary text-white border-primary' 
-                                : 'bg-white text-neutral-700 border-neutral-300 hover:border-primary/50'
-                            }`}
-                        >
-                            <span className={`text-[12px] font-semibold ${isSelected ? 'text-white/80' : 'text-neutral-500'}`}>{item.dayName}</span>
-                            <span className="text-h3 leading-none mt-1">{item.dateNumber}</span>
-                        </button>
-                    )
-                })}
-            </div>
+      {/* 2-Layer Time Window Matrix with Cerulean Blue Selection & Tangerine Urgency */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[14px] font-semibold text-fg-primary">Available Windows</h2>
+          {!loading && !error && slots.length > 0 && (
+            <span className="tabular text-[12px] font-medium text-fg-muted">
+              {slots.filter((s) => s.currentBookingCount < s.maxCapacity).length} of {slots.length} open
+            </span>
+          )}
+        </div>
 
-            <h3 className="text-h3 text-neutral-900 mb-4">Available Slots for {selectedDateInfo?.fullDateLabel}</h3>
+        {error ? (
+          <div className="studio-card p-8 text-center">
+            <p className="text-[14px] font-medium text-[#B84309] mb-4">{error}</p>
+            <Button variant="secondary" size="sm" onClick={() => fetchSlots(selectedDate)}>
+              Retry
+            </Button>
+          </div>
+        ) : loading ? (
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="studio-card p-4 space-y-3 animate-pulse">
+                <div className="h-4 w-32 rounded bg-black/[0.06]" />
+                <div className="h-1.5 w-full rounded-full bg-black/[0.05]" />
+              </div>
+            ))}
+          </div>
+        ) : slots.length === 0 ? (
+          <div className="studio-card p-10 text-center">
+            <img
+              src="/brand/sudsy-mark-mono.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-7 h-7 mx-auto mb-3 opacity-25"
+            />
+            <p className="text-[15px] font-medium text-fg-primary">No windows for this date</p>
+            <p className="text-[13px] text-fg-muted mt-1">Select another day above.</p>
+          </div>
+        ) : (
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            {slots.map((slot) => {
+              const maxCap = Math.max(1, Number(slot.maxCapacity || 1));
+              const used = Number(slot.currentBookingCount || 0);
+              const remaining = Math.max(0, maxCap - used);
+              const isFull = remaining === 0;
+              const isUrgent = !isFull && (remaining === 1 || used / maxCap >= 0.8);
+              const fillPct = Math.min(100, Math.round((used / maxCap) * 100));
+              const isSelected = selectedSlot?.id === slot.id;
 
-            {/* Slots Grid */}
-            {error ? (
-                <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-card text-center">
-                    <p className="mb-4">{error}</p>
-                    <button 
-                        onClick={() => setSelectedDate(selectedDate)} 
-                        className="bg-white border border-red-200 text-red-600 px-4 py-2 rounded-btn font-medium hover:bg-red-50 transition-colors"
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  disabled={isFull}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedSlot(slot)}
+                  className={`pressable text-left p-4 rounded-[20px] transition-all duration-200 space-y-3 ${
+                    isFull
+                      ? 'bg-[#F4F6F9] text-fg-muted cursor-not-allowed opacity-55'
+                      : isSelected
+                      ? 'bg-[rgba(22,119,242,0.04)] shadow-[0_0_0_1.5px_#1677F2,0_10px_28px_-12px_rgba(22,119,242,0.16)]'
+                      : 'studio-card hover:shadow-card-hover'
+                  }`}
+                >
+                  {/* Layer 1: Time Window + Concise Availability / Tangerine Urgency */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`tabular text-[15px] font-semibold tracking-[-0.015em] ${
+                        isFull ? 'text-fg-muted' : 'text-fg-primary'
+                      }`}
                     >
-                        Retry
-                    </button>
-                </div>
-            ) : loading ? (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {Array.from({ length: 9 }).map((_, i) => (
-                        <div key={i} className="h-24 bg-white rounded-card border border-neutral-200 p-4 animate-pulse">
-                            <div className="h-5 w-2/3 bg-neutral-100 rounded mb-3"></div>
-                            <div className="h-4 w-1/3 bg-neutral-100 rounded"></div>
-                        </div>
-                    ))}
-                </div>
-            ) : slots.length === 0 ? (
-                <div className="bg-white border border-neutral-200 p-10 rounded-card text-center">
-                    <p className="text-body text-neutral-500">No slots available for this date. Try another day.</p>
-                </div>
-            ) : (
-                <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-                    {slots.map(slot => {
-                        const isFull = slot.currentBookingCount >= slot.maxCapacity;
-                        const capacityRatio = slot.currentBookingCount / slot.maxCapacity;
-                        const isNearlyFull = capacityRatio >= 0.8 && !isFull;
-                        const isSelected = selectedSlot?.id === slot.id;
-                        
-                        return (
-                            <button
-                                key={slot.id}
-                                disabled={isFull}
-                                onClick={() => setSelectedSlot(slot)}
-                                className={`relative flex flex-col justify-center text-left p-4 rounded-card border transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                                    isFull 
-                                    ? 'bg-neutral-100 border-neutral-200 cursor-not-allowed text-neutral-400'
-                                    : isSelected
-                                    ? 'bg-[#F0F7FF] border-[2.5px] border-primary shadow-card'
-                                    : isNearlyFull
-                                    ? 'bg-white border-warning hover:shadow-card'
-                                    : 'bg-white border-neutral-300 hover:border-primary/40 hover:shadow-card'
-                                }`}
-                            >
-                                {isSelected && (
-                                    <span className="absolute top-2 right-2 w-4 h-4 rounded-full bg-primary flex items-center justify-center">
-                                        <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </span>
-                                )}
-                                
-                                <span className={`text-[15px] font-bold mb-1 ${isFull ? 'text-neutral-400' : 'text-neutral-900'}`}>
-                                    {formatTime(slot.startTime)} - {formatTime(slot.endTime)}
-                                </span>
-                                
-                                <div className="flex items-center gap-2">
-                                    {isNearlyFull && !isSelected && (
-                                        <span className="bg-warning-light text-warning-dark text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide inline-block">
-                                            Filling up
-                                        </span>
-                                    )}
-                                    <span className={`text-[13px] ${isFull ? 'text-neutral-400' : 'text-neutral-500'}`}>
-                                        {isFull ? 'Fully Booked' : `${slot.maxCapacity - slot.currentBookingCount} of ${slot.maxCapacity} left`}
-                                    </span>
-                                </div>
-                            </button>
-                        );
-                    })}
-                </div>
-            )}
+                      {formatTime(slot.startTime)} – {formatTime(slot.endTime)}
+                    </span>
+
+                    {isFull ? (
+                      <span className="tabular text-[12px] font-medium text-fg-muted shrink-0">
+                        Full
+                      </span>
+                    ) : isUrgent ? (
+                      <span className="tabular px-2 py-0.5 rounded-full bg-[#FFF4ED] text-[#B84309] text-[12px] font-medium shrink-0">
+                        {remaining} left
+                      </span>
+                    ) : (
+                      <span
+                        className={`tabular text-[12px] font-medium shrink-0 ${
+                          isSelected ? 'text-accent font-semibold' : 'text-fg-secondary'
+                        }`}
+                      >
+                        {remaining} left
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Layer 2: Capacity Bar (Blue normal, Tangerine Orange urgent, Gray full) */}
+                  <div className="h-[4px] w-full rounded-full bg-black/[0.07] overflow-hidden">
+                    <div
+                      style={{ width: `${fillPct}%` }}
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        isFull
+                          ? 'bg-[#9CA3AF]'
+                          : isUrgent
+                          ? 'bg-[#F97316]'
+                          : 'bg-accent'
+                      }`}
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </div>
+        )}
+      </div>
 
-          {/* ── Right Column: Summary Sidebar ──────────────────────────── */}
-          <div className="w-full lg:w-[35%] relative">
-             <div className="sticky top-24 bg-white border border-neutral-200 rounded-card p-6 shadow-sm">
-                 <h3 className="text-h3 text-neutral-900 mb-5">Booking Summary</h3>
-                 
-                 <div className="mb-4 pb-4 border-b border-neutral-100 flex items-start gap-3">
-                     <div className="w-8 h-8 rounded shrink-0 bg-primary-light flex items-center justify-center text-primary mt-0.5">
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                        </svg>
-                     </div>
-                     <div>
-                         <p className="text-body font-semibold text-neutral-900 leading-tight">
-                             {service?.name || 'Loading...'}
-                         </p>
-                         <p className="text-caption text-neutral-500 mt-0.5">
-                             {service ? `₱${price.toFixed(2)} / kg` : ''}
-                         </p>
-                     </div>
-                 </div>
-
-                 <div className="mb-6 pb-4 border-b border-neutral-100 flex items-start gap-3">
-                     <div className="w-8 h-8 rounded shrink-0 bg-neutral-100 flex items-center justify-center text-neutral-500 mt-0.5">
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                     </div>
-                     <div>
-                         <p className="text-body font-medium text-neutral-900 leading-tight">
-                            {selectedSlot ? selectedDateInfo?.fullDateLabel : '—'}
-                         </p>
-                         <p className="text-caption text-neutral-500 mt-0.5">
-                            {selectedSlot ? `${formatTime(selectedSlot.startTime)} - ${formatTime(selectedSlot.endTime)}` : 'Select a time slot'}
-                         </p>
-                     </div>
-                 </div>
-
-                 <div className="mb-6 pb-4 border-b border-neutral-100">
-                    <p className="text-[13px] font-semibold text-neutral-700 mb-3">Estimated Weight</p>
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center justify-between w-32 border border-neutral-300 rounded-lg p-1">
-                            <button 
-                                onClick={() => setWeight(Math.max(0, weight - 1))}
-                                className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-neutral-100 active:bg-neutral-200 text-neutral-500 transition-colors"
-                            >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" /></svg>
-                            </button>
-                            <span className="font-semibold w-8 text-center">{weight}</span>
-                            <button 
-                                onClick={() => setWeight(weight + 1)}
-                                className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-neutral-100 active:bg-neutral-200 text-neutral-500 transition-colors"
-                            >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                            </button>
-                        </div>
-                        <span className="text-neutral-500 font-medium">kg</span>
-                    </div>
-                 </div>
-
-                 <div className="flex items-center justify-between mb-2">
-                    <span className="text-body font-medium text-neutral-500">Estimated Total</span>
-                    <span className="text-[22px] font-bold text-primary">₱{estimatedTotal.toFixed(2)}</span>
-                 </div>
-                 
-                 <p className="text-[12px] italic text-neutral-400">
-                    Final amount based on actual weight at pickup.
-                 </p>
-
-             </div>
-          </div>
+      {/* Tactile Weight Stepper Card */}
+      <div className="studio-card p-5 flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h2 className="text-[15px] font-semibold text-fg-primary">Estimated Load Weight</h2>
+          <p className="text-[13px] text-fg-secondary mt-0.5">
+            Adjust to preview your total (1–30 kg).
+          </p>
         </div>
-      </main>
 
-      {/* ── Sticky footer bar ────────────────────────────────── */}
-      <footer className="fixed bottom-0 left-0 right-0 z-navbar bg-white border-t border-neutral-100 shadow-elevated">
-        <div className="max-w-[1024px] mx-auto px-4 md:px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3 p-1.5 rounded-full bg-[#EEF2F6]">
           <button
-            id="booking-step2-back"
-            onClick={handleBack}
-            className="transition-btn border-[1.5px] border-primary text-primary text-body font-semibold uppercase tracking-wide px-6 py-2.5 rounded-btn hover:bg-primary-light active:scale-[0.97]"
+            type="button"
+            aria-label="Decrease weight"
+            onClick={() => setWeight((w) => Math.max(1, w - 1))}
+            disabled={weight <= 1}
+            className="pressable w-10 h-10 rounded-full bg-white shadow-[0_1px_3px_rgba(15,23,42,0.09)] flex items-center justify-center text-fg-primary disabled:opacity-35"
           >
-            Back
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+              <path strokeLinecap="round" d="M5 12h14" />
+            </svg>
           </button>
+          <span className="tabular min-w-[64px] text-center text-[17px] font-semibold text-fg-primary">
+            {weight} kg
+          </span>
           <button
-            id="booking-step2-continue"
-            onClick={handleContinue}
-            disabled={!selectedSlot}
-            className={`transition-btn bg-primary text-white text-body font-semibold uppercase tracking-wide px-8 py-2.5 rounded-btn active:scale-[0.97] ${
-              selectedSlot
-                ? 'hover:bg-primary-dark'
-                : 'opacity-40 cursor-not-allowed'
-            }`}
+            type="button"
+            aria-label="Increase weight"
+            onClick={() => setWeight((w) => Math.min(30, w + 1))}
+            disabled={weight >= 30}
+            className="pressable w-10 h-10 rounded-full bg-white shadow-[0_1px_3px_rgba(15,23,42,0.09)] flex items-center justify-center text-fg-primary disabled:opacity-35"
           >
-            Continue
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+              <path strokeLinecap="round" d="M12 5v14m7-7H5" />
+            </svg>
           </button>
         </div>
-      </footer>
-    </div>
+      </div>
+    </BookingConfiguratorShell>
   );
 }

@@ -1,420 +1,457 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { getBookings, cancelBooking } from '../booking/api/bookingApi';
 import StatusTimeline from '../staff/components/StatusTimeline';
 import Navbar from '../../shared/components/Navbar';
+import Button from '../../shared/components/ui/Button';
+import StatusBadge from '../../shared/components/ui/StatusBadge';
+import SegmentedControl from '../../shared/components/ui/SegmentedControl';
+import Dialog from '../../shared/components/ui/Dialog';
+import Toast from '../../shared/components/ui/Toast';
+import { ChevronDownIcon } from '../../shared/components/ui/Icons';
 
-// ─── Formatting Helpers ────────────────────────────────────────────────────────
 function formatDateTime(dateStr) {
   if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString('en-US', { 
-    year: 'numeric', month: 'short', day: 'numeric',
-    hour: 'numeric', minute: '2-digit' 
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   });
 }
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString('en-US', { 
-    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
   });
 }
 
-const STATUS_COLORS = {
-  PENDING: 'bg-neutral-100 text-neutral-700 border-neutral-200',
-  RECEIVED: 'bg-blue-50 text-blue-700 border-blue-200',
-  IN_PROGRESS: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  READY_FOR_PICKUP: 'bg-warning-light text-warning-dark border-warning/50',
-  COMPLETED: 'bg-success-light text-success-dark border-success/30',
-  CANCELLED: 'bg-red-50 text-red-700 border-red-200',
-};
+const SORT_OPTIONS = [
+  { id: 'NEWEST', label: 'Newest first' },
+  { id: 'OLDEST', label: 'Oldest first' },
+];
 
-// ─── Booking Card Component ────────────────────────────────────────────────────
-function BookingCard({ booking, onRequestCancel }) {
+function SortDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  const currentLabel = SORT_OPTIONS.find((o) => o.id === value)?.label || 'Newest first';
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="pressable h-[38px] inline-flex items-center gap-2 pl-4 pr-3 rounded-full bg-white text-[13px] font-medium text-fg-primary shadow-[0_0_0_1px_rgba(13,13,15,0.11),0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-[0_0_0_1px_rgba(13,13,15,0.20)]"
+      >
+        <span>{currentLabel}</span>
+        <ChevronDownIcon
+          className={`w-3.5 h-3.5 text-fg-muted transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="animate-overlay absolute right-0 mt-1.5 w-40 liquid-glass-strong rounded-[16px] p-1.5 z-30"
+        >
+          {SORT_OPTIONS.map((opt) => {
+            const active = opt.id === value;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.id);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-[10px] text-[13px] font-medium transition-colors ${
+                  active
+                    ? 'bg-[#EFF6FF] text-accent'
+                    : 'text-fg-secondary hover:text-fg-primary hover:bg-black/[0.04]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BookingRowCard({ booking, onRequestCancel }) {
   const [expanded, setExpanded] = useState(false);
   const s = booking.service || {};
   const t = booking.timeSlot || {};
 
   return (
-    <div className="bg-white rounded-card shadow-card border border-neutral-200 overflow-hidden mb-4 transition-all">
-        <div className="p-5 sm:p-6 flex flex-col md:flex-row gap-5 md:items-center justify-between">
-            
-            {/* Left: Identifier */}
-            <div className="flex gap-4 items-start md:flex-1 min-w-[200px]">
-                <div className="w-12 h-12 rounded-lg bg-primary-light flex items-center justify-center text-primary shrink-0 mt-0.5">
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                </div>
-                <div>
-                    <h3 className="text-h3 text-neutral-900 leading-tight">{s.name || 'Laundry Service'}</h3>
-                    <p className="text-[12px] font-mono text-neutral-400 mt-1 uppercase">ID: {booking.id}</p>
-                    <p className="text-caption text-neutral-400 md:hidden mt-2">
-                         {formatDate(t.slotDate)} · {t.startTime}
-                    </p>
-                </div>
-            </div>
-
-            {/* Center: Details (Hidden on mobile via flex layout adjustment, shown inline) */}
-            <div className="hidden md:flex flex-col gap-1 md:flex-1 min-w-[150px]">
-                <p className="text-body font-medium text-neutral-900">{formatDate(t.slotDate)}</p>
-                <p className="text-caption text-neutral-500">{t.startTime} - {t.endTime} · {booking.estimatedWeightKg} kg</p>
-            </div>
-
-            {/* Right: Price & Status */}
-            <div className="flex items-center justify-between md:justify-end gap-6 md:flex-1 shrink-0">
-                <div className="text-left md:text-right">
-                   <p className="text-h3 text-primary">₱{booking.totalAmount?.toFixed(2)}</p>
-                </div>
-                <div className="flex flex-col gap-2 items-end">
-                    <span className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide border ${STATUS_COLORS[booking.status] || STATUS_COLORS.PENDING}`}>
-                        {booking.status.replace(/_/g, ' ')}
-                    </span>
-                    <button 
-                        onClick={() => setExpanded(!expanded)}
-                        className="text-caption font-semibold text-neutral-500 hover:text-primary transition-colors flex items-center gap-1"
-                    >
-                        {expanded ? 'Hide Details' : 'View Details'}
-                        <svg className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                    </button>
-                </div>
-            </div>
+    <article className="studio-card overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        className="w-full text-left p-5 sm:p-6 flex flex-col md:flex-row gap-4 md:items-center justify-between hover:bg-black/[0.015] transition-colors"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-[17px] font-semibold text-fg-primary tracking-[-0.018em]">
+              {s.name || 'Laundry Service'}
+            </h3>
+            <StatusBadge status={booking.status} />
+          </div>
+          <p className="tabular text-[13px] text-fg-secondary mt-1">
+            #{booking.id} · {formatDate(t.slotDate)}
+            {t.startTime ? `, ${t.startTime}–${t.endTime}` : ''} · {booking.estimatedWeightKg} kg
+          </p>
         </div>
 
-        {/* Expanded View */}
-        {expanded && (
-            <div className="border-t border-neutral-100 bg-neutral-50/50 p-5 sm:p-6 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-                    <div>
-                        <p className="text-caption text-neutral-400 font-semibold uppercase mb-1">Time Slot</p>
-                        <p className="text-neutral-900 font-medium">{formatDate(t.slotDate)}</p>
-                        <p className="text-neutral-600">{t.startTime} to {t.endTime}</p>
-                    </div>
-                    <div>
-                        <p className="text-caption text-neutral-400 font-semibold uppercase mb-1">Order Details</p>
-                        <p className="text-neutral-900 font-medium">Weight: {booking.estimatedWeightKg} kg</p>
-                        <p className="text-neutral-600">Rate: ₱{s.pricePerKg}/kg</p>
-                    </div>
-                    <div className="sm:col-span-2">
-                        <p className="text-caption text-neutral-400 font-semibold uppercase mb-1">Special Instructions</p>
-                        <p className="text-neutral-900 italic">
-                            {booking.specialInstructions ? `"${booking.specialInstructions}"` : 'None provided.'}
-                        </p>
-                    </div>
-                </div>
+        <div className="flex items-center justify-between md:justify-end gap-4 shrink-0">
+          <span className="tabular text-[18px] font-semibold text-fg-primary tracking-[-0.02em]">
+            ₱{Number(booking.totalAmount || 0).toFixed(2)}
+          </span>
+          <span className="w-8 h-8 rounded-full bg-[#F1F4F8] flex items-center justify-center text-fg-secondary">
+            <ChevronDownIcon
+              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                expanded ? 'rotate-180' : ''
+              }`}
+            />
+          </span>
+        </div>
+      </button>
 
-                <div className="mt-8 mb-4">
-                    <StatusTimeline currentStatus={booking.status} />
-                </div>
-
-                <div className="mt-6 flex items-center justify-between border-t border-neutral-200 pt-4">
-                    <p className="text-caption text-neutral-400">Booked on {formatDateTime(booking.createdAt)}</p>
-                    
-                    {booking.status === 'PENDING' && (
-                        <button 
-                            onClick={() => onRequestCancel(booking)}
-                            className="px-4 py-1.5 rounded bg-white border border-red-200 text-red-600 text-caption font-bold uppercase transition-colors hover:bg-red-50 focus:ring-2 focus:ring-red-200"
-                        >
-                            Cancel Booking
-                        </button>
-                    )}
-                </div>
+      {/* Smooth Accordion — Only Additional Details */}
+      <div className="accordion-grid" data-open={expanded ? 'true' : 'false'}>
+        <div className="accordion-inner">
+          <div className="px-5 sm:px-6 pb-6 pt-4 border-t border-black/[0.06] space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-[16px] bg-surface-subtle p-4 text-[13px]">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted mb-1">
+                  Rate Breakdown
+                </p>
+                <p className="tabular text-fg-primary font-medium">
+                  {s.pricePerKg != null
+                    ? `₱${Number(s.pricePerKg).toFixed(2)} / kg × ${booking.estimatedWeightKg} kg`
+                    : `${booking.estimatedWeightKg} kg`}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted mb-1">
+                  Care Notes
+                </p>
+                <p className="text-fg-secondary">
+                  {booking.specialInstructions || 'None provided.'}
+                </p>
+              </div>
             </div>
-        )}
-    </div>
-  )
+
+            <StatusTimeline currentStatus={booking.status} />
+
+            <div className="pt-3 border-t border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="tabular text-[12px] text-fg-muted">
+                Booked {formatDateTime(booking.createdAt)}
+              </p>
+              {booking.status === 'PENDING' && (
+                <Button
+                  variant="danger-outline"
+                  size="sm"
+                  onClick={() => onRequestCancel(booking)}
+                >
+                  Cancel Booking
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+const FILTER_OPTIONS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'PENDING', label: 'Pending' },
+  { id: 'RECEIVED', label: 'Received' },
+  { id: 'IN_PROGRESS', label: 'In Progress' },
+  { id: 'READY_FOR_PICKUP', label: 'Ready' },
+  { id: 'COMPLETED', label: 'Completed' },
+  { id: 'CANCELLED', label: 'Cancelled' },
+];
+
 export default function OrderHistoryPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
-  // Filters
+
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('NEWEST');
 
-  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
-  // Modals & Toasts
   const [bookingToCancel, setBookingToCancel] = useState(null);
   const [cancelling, setCancelling] = useState(false);
-  const [toastMsg, setToastMsg] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const fetchBookings = () => {
+    setLoading(true);
+    getBookings()
+      .then((res) => {
+        const data = Array.isArray(res.data) ? res.data : res.data?.data || [];
+        setBookings(data);
+        setError(null);
+      })
+      .catch(() => {
+        setError('Failed to load your booking history.');
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     fetchBookings();
   }, []);
 
-  const fetchBookings = () => {
-    setLoading(true);
-    getBookings()
-      .then(res => {
-         const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-         setBookings(data);
-         setError(null);
-      })
-      .catch(err => {
-         console.error(err);
-         setError('Failed to load your booking history.');
-      })
-      .finally(() => setLoading(false));
-  };
-
   const confirmCancelBooking = async () => {
     if (!bookingToCancel) return;
     setCancelling(true);
     try {
-        await cancelBooking(bookingToCancel.id);
-        setBookingToCancel(null);
-        setToastMsg("Booking cancelled successfully.");
-        fetchBookings();
-        setTimeout(() => setToastMsg(null), 3500);
+      await cancelBooking(bookingToCancel.id);
+      setBookingToCancel(null);
+      setToast({ message: 'Booking cancelled.', type: 'success' });
+      fetchBookings();
     } catch (err) {
-        alert(err.response?.data?.error?.message || "Failed to cancel booking");
+      setToast({
+        message: err.response?.data?.error?.message || 'Failed to cancel booking.',
+        type: 'error',
+      });
     } finally {
-        setCancelling(false);
+      setCancelling(false);
     }
   };
 
-  // Find active booking for tracker (first non-cancelled, non-completed)
-  const activeBooking = useMemo(() => {
-    return bookings.find(b => b.status !== 'COMPLETED' && b.status !== 'CANCELLED');
-  }, [bookings]);
-
-  // Apply filters
-  const filteredBookings = useMemo(() => {
-      let filtered = [...bookings];
-      
-      if (statusFilter !== 'ALL') {
-          filtered = filtered.filter(b => b.status === statusFilter);
-      }
-
-      filtered.sort((a, b) => {
-          const dateA = new Date(a.createdAt).getTime();
-          const dateB = new Date(b.createdAt).getTime();
-          return sortOrder === 'NEWEST' ? dateB - dateA : dateA - dateB;
-      });
-
-      return filtered;
-  }, [bookings, statusFilter, sortOrder]);
-
-  // Pagination logic
-  const totalPages = Math.ceil(filteredBookings.length / ITEMS_PER_PAGE);
-  const paginatedBookings = filteredBookings.slice(
-      (currentPage - 1) * ITEMS_PER_PAGE, 
-      currentPage * ITEMS_PER_PAGE
+  const activeBooking = useMemo(
+    () => bookings.find((b) => b.status !== 'COMPLETED' && b.status !== 'CANCELLED'),
+    [bookings]
   );
 
-  // Reset page on filter change
-  useEffect(() => { setCurrentPage(1); }, [statusFilter, sortOrder]);
+  const filteredBookings = useMemo(() => {
+    let filtered = [...bookings];
+    if (statusFilter !== 'ALL') {
+      filtered = filtered.filter((b) => b.status === statusFilter);
+    }
+    filtered.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return sortOrder === 'NEWEST' ? dateB - dateA : dateA - dateB;
+    });
+    return filtered;
+  }, [bookings, statusFilter, sortOrder]);
 
-  const FILTER_OPTIONS = [
-      { id: 'ALL', label: 'All' },
-      { id: 'PENDING', label: 'Pending' },
-      { id: 'RECEIVED', label: 'Received' },
-      { id: 'IN_PROGRESS', label: 'In Progress' },
-      { id: 'READY_FOR_PICKUP', label: 'Ready for Pickup' },
-      { id: 'COMPLETED', label: 'Completed' },
-      { id: 'CANCELLED', label: 'Cancelled' }
-  ];
+  const totalPages = Math.ceil(filteredBookings.length / ITEMS_PER_PAGE);
+  const paginatedBookings = filteredBookings.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, sortOrder]);
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
 
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-6 py-8 pb-32">
-        <header className="mb-8">
-            <h1 className="text-h1 text-neutral-900">Order History</h1>
-            <p className="text-body text-neutral-500 mt-1">Track your active laundry and view past bookings.</p>
+      <main className="flex-1 w-full max-w-content mx-auto px-4 sm:px-6 pt-4 pb-20 space-y-8">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-[32px] sm:text-[38px] font-semibold text-fg-primary tracking-[-0.032em] leading-[1.12]">
+              Bookings
+            </h1>
+            <p className="text-[15px] text-fg-secondary mt-1.5">
+              Follow active wash cycles and review past receipts.
+            </p>
+          </div>
+
+          <Link
+            to="/book/step1"
+            className="pressable inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-accent hover:bg-accent-hover text-white text-[14px] font-medium self-start sm:self-auto shadow-[0_1px_2px_rgba(22,119,242,0.24)]"
+          >
+            Reserve a Slot
+          </Link>
         </header>
 
         {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl mb-8">
-                {error} <button onClick={fetchBookings} className="font-bold underline ml-2">Retry</button>
-            </div>
+          <div className="studio-card p-5 flex items-center justify-between gap-4 bg-[#FFF4ED] text-[#B84309]">
+            <p className="text-[13px] font-medium">{error}</p>
+            <Button variant="secondary" size="sm" onClick={fetchBookings}>
+              Retry
+            </Button>
+          </div>
         )}
 
-        {/* ── Active Tracker Card ── */}
+        {/* Active Cycle Summary */}
         {!loading && activeBooking && (
-            <div className="bg-blue-50 rounded-[16px] shadow-sm border border-blue-100 p-6 mb-10 overflow-hidden relative">
-                <div className="flex items-center justify-between mb-4 relative z-10">
-                    <h3 className="text-h3 text-neutral-900 flex items-center gap-2">
-                        <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        Active Booking Tracker
-                    </h3>
-                    <span className="text-caption font-mono text-neutral-500 uppercase">ID: {activeBooking.id}</span>
-                </div>
-                
-                <div className="relative z-10 mb-2">
-                    <p className="text-body font-semibold text-neutral-900">{activeBooking.service?.name}</p>
-                    <p className="text-sm text-neutral-500">
-                        {formatDate(activeBooking.timeSlot?.slotDate)} · {activeBooking.timeSlot?.startTime} - {activeBooking.timeSlot?.endTime}
-                    </p>
-                </div>
-
-                <div className="relative z-10 mt-6 sm:mb-8 pb-4">
-                    <StatusTimeline currentStatus={activeBooking.status} />
-                </div>
+          <section aria-label="Active cycle" className="studio-card-hero p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h2 className="text-[20px] font-semibold text-fg-primary tracking-[-0.02em]">
+                  {activeBooking.service?.name || 'Active Booking'}
+                </h2>
+                <StatusBadge status={activeBooking.status} />
+              </div>
+              <span className="tabular text-[13px] text-fg-secondary">
+                #{activeBooking.id} · {formatDate(activeBooking.timeSlot?.slotDate)}
+                {activeBooking.timeSlot?.startTime &&
+                  `, ${activeBooking.timeSlot.startTime}–${activeBooking.timeSlot.endTime}`}
+              </span>
             </div>
+            <StatusTimeline currentStatus={activeBooking.status} />
+          </section>
         )}
 
-        {/* ── Filter Bar ── */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6">
-            <div className="flex flex-wrap items-center gap-2">
-                {FILTER_OPTIONS.map(opt => (
-                    <button
-                        key={opt.id}
-                        onClick={() => setStatusFilter(opt.id)}
-                        className={`px-4 py-1.5 rounded-full text-[13px] font-bold transition-colors ${
-                            statusFilter === opt.id
-                            ? 'bg-primary text-white shadow-sm'
-                            : 'bg-white border border-neutral-300 text-neutral-600 hover:bg-neutral-50'
-                        }`}
-                    >
-                        {opt.label}
-                    </button>
-                ))}
-            </div>
-            
-            <div className="shrink-0 flex items-center gap-2">
-                <span className="text-caption font-semibold text-neutral-500">Sort:</span>
-                <select 
-                    value={sortOrder} 
-                    onChange={(e) => setSortOrder(e.target.value)}
-                    className="bg-white border border-neutral-300 text-body font-medium text-neutral-700 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/50"
-                >
-                    <option value="NEWEST">Newest first</option>
-                    <option value="OLDEST">Oldest first</option>
-                </select>
-            </div>
+        {/* Sliding Segmented Filter Bar + Custom Sort Pill Dropdown */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <SegmentedControl
+            options={FILTER_OPTIONS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            ariaLabel="Filter bookings by status"
+            size="sm"
+          />
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="text-[12px] font-medium text-fg-muted">Sort</span>
+            <SortDropdown value={sortOrder} onChange={setSortOrder} />
+          </div>
         </div>
 
-        {/* ── Order List ── */}
+        {/* Order List */}
         {loading ? (
-            <div className="flex flex-col gap-4">
-                {[1, 2, 3].map(i => (
-                    <div key={i} className="bg-white rounded-card border border-neutral-200 p-6 h-28 animate-pulse flex items-center justify-between">
-                        <div className="bg-neutral-100 rounded h-12 w-12 shrink-0"></div>
-                        <div className="flex-1 ml-4 space-y-3">
-                            <div className="h-4 bg-neutral-100 rounded w-1/4"></div>
-                            <div className="h-3 bg-neutral-100 rounded w-1/3"></div>
-                        </div>
-                        <div className="h-8 bg-neutral-100 rounded w-24"></div>
-                    </div>
-                ))}
-            </div>
-        ) : filteredBookings.length === 0 ? (
-            <div className="bg-white border border-neutral-200 rounded-card p-12 text-center flex flex-col items-center">
-                <div className="w-20 h-20 bg-neutral-100 rounded-full flex items-center justify-center text-neutral-400 mb-4">
-                    <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="studio-card p-6 animate-pulse flex items-center justify-between gap-4">
+                <div className="space-y-2.5 flex-1">
+                  <div className="h-5 w-44 rounded bg-black/[0.06]" />
+                  <div className="h-3.5 w-60 rounded bg-black/[0.04]" />
                 </div>
-                <h3 className="text-h3 text-neutral-900 mb-2">No bookings found</h3>
-                {statusFilter !== 'ALL' ? (
-                    <p className="text-body text-neutral-500 mb-5">No bookings match this filter.</p>
-                ) : (
-                    <>
-                        <p className="text-body text-neutral-500 mb-6">You haven't made any laundry bookings yet.</p>
-                        <Link to="/services" className="bg-primary text-white font-bold uppercase tracking-wide text-caption px-6 py-2.5 rounded-btn hover:bg-primary-dark transition-colors">
-                            Book Now
-                        </Link>
-                    </>
-                )}
-            </div>
+                <div className="h-6 w-20 rounded bg-black/[0.06]" />
+              </div>
+            ))}
+          </div>
+        ) : filteredBookings.length === 0 ? (
+          <div className="studio-card p-12 text-center">
+            <img
+              src="/brand/sudsy-mark-mono.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-7 h-7 mx-auto mb-3 opacity-25"
+            />
+            <p className="text-[16px] font-semibold text-fg-primary">No bookings found</p>
+            <p className="text-[14px] text-fg-secondary mt-1 mb-6">
+              {statusFilter !== 'ALL'
+                ? 'No reservations match this status.'
+                : 'You have not reserved a laundry slot yet.'}
+            </p>
+            {statusFilter !== 'ALL' && (
+              <Button variant="secondary" size="sm" onClick={() => setStatusFilter('ALL')}>
+                Show all bookings
+              </Button>
+            )}
+          </div>
         ) : (
-            <div className="flex flex-col">
-                {paginatedBookings.map(booking => (
-                    <BookingCard key={booking.id} booking={booking} onRequestCancel={setBookingToCancel} />
-                ))}
-            </div>
+          <div className="space-y-4">
+            {paginatedBookings.map((booking) => (
+              <BookingRowCard
+                key={booking.id}
+                booking={booking}
+                onRequestCancel={setBookingToCancel}
+              />
+            ))}
+          </div>
         )}
 
-        {/* Pagination Controls */}
+        {/* Pagination */}
         {!loading && totalPages > 1 && (
-            <div className="mt-8 flex items-center justify-center gap-2">
-                <button 
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(p => p - 1)}
-                    className="w-10 h-10 rounded-lg border border-neutral-300 flex items-center justify-center text-neutral-500 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                    &larr;
-                </button>
-                
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                    <button
-                        key={page}
-                        onClick={() => setCurrentPage(page)}
-                        className={`w-10 h-10 rounded-lg text-[13px] font-bold transition-colors ${
-                            currentPage === page
-                            ? 'bg-primary text-white border border-primary'
-                            : 'bg-white border border-neutral-300 text-neutral-600 hover:bg-neutral-50'
-                        }`}
-                    >
-                        {page}
-                    </button>
-                ))}
-
-                <button 
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage(p => p + 1)}
-                    className="w-10 h-10 rounded-lg border border-neutral-300 flex items-center justify-center text-neutral-500 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                    &rarr;
-                </button>
+          <div className="pt-2 flex items-center justify-between">
+            <p className="tabular text-[13px] text-fg-muted">
+              Page {currentPage} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => p - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((p) => p + 1)}
+              >
+                Next
+              </Button>
             </div>
+          </div>
         )}
-
       </main>
 
-      {/* Cancellation Modal */}
-      {bookingToCancel && (
-        <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-            <div className="bg-white rounded-card shadow-elevated w-full max-w-sm p-6 text-center animate-in fade-in zoom-in duration-200">
-                <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4 text-red-600 border-4 border-white shadow-sm">
-                    <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                </div>
-                <h3 className="text-h2 text-neutral-900 mb-2">Cancel Booking?</h3>
-                <p className="text-body text-neutral-500 mb-6 leading-relaxed">
-                    Are you sure you want to cancel your <strong>{bookingToCancel.service?.name}</strong> booking? This action cannot be undone.
-                </p>
-                <div className="flex gap-3">
-                    <button
-                        onClick={() => setBookingToCancel(null)}
-                        disabled={cancelling}
-                        className="flex-1 bg-white border border-neutral-300 text-neutral-700 text-body font-semibold uppercase tracking-wide py-2.5 rounded-btn hover:bg-neutral-50 transition-colors disabled:opacity-50"
-                    >
-                        Keep It
-                    </button>
-                    <button
-                        onClick={confirmCancelBooking}
-                        disabled={cancelling}
-                        className="flex-1 bg-red-600 text-white text-body font-semibold uppercase tracking-wide py-2.5 rounded-btn hover:bg-red-700 transition-colors disabled:opacity-80 flex items-center justify-center gap-2"
-                    >
-                        {cancelling ? (
-                            <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                        ) : 'Yes, Cancel'}
-                    </button>
-                </div>
-            </div>
+      <Dialog
+        open={Boolean(bookingToCancel)}
+        onClose={() => !cancelling && setBookingToCancel(null)}
+        title="Cancel booking?"
+        description="This releases your reserved drop-off window."
+      >
+        <p className="text-[14px] text-fg-secondary mb-6 leading-relaxed">
+          Cancel your{' '}
+          <span className="font-semibold text-fg-primary">
+            {bookingToCancel?.service?.name || 'laundry'}
+          </span>{' '}
+          reservation (#{bookingToCancel?.id})? This cannot be undone.
+        </p>
+        <div className="flex items-center justify-end gap-2.5">
+          <Button
+            variant="secondary"
+            onClick={() => setBookingToCancel(null)}
+            disabled={cancelling}
+          >
+            Keep
+          </Button>
+          <Button variant="danger" loading={cancelling} onClick={confirmCancelBooking}>
+            Cancel Booking
+          </Button>
         </div>
-      )}
+      </Dialog>
 
-      {/* Toast Notification */}
-      {toastMsg && (
-          <div className="fixed bottom-6 right-6 lg:bottom-10 lg:right-10 z-[200] bg-white border border-green-200 text-neutral-800 px-5 py-3 rounded-card shadow-elevated flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5">
-              <div className="w-6 h-6 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-              </div>
-              <p className="text-[14px] font-semibold tracking-wide pr-2">{toastMsg}</p>
-          </div>
-      )}
+      <Toast message={toast?.message} type={toast?.type} onClose={() => setToast(null)} />
     </div>
   );
 }

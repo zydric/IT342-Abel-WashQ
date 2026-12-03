@@ -1,77 +1,177 @@
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 export default function Sidebar({ user, onLogout }) {
   const location = useLocation();
-  const isAdmin = user.role === 'ADMIN';
+  const isAdmin = user?.role === 'ADMIN';
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isActive = (path) => location.pathname === path;
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
-  const navLinkClass = (path) => `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors font-medium ${
-    isActive(path) 
-      ? 'bg-primary text-white' 
-      : 'text-neutral-300 hover:text-white hover:bg-white/5'
-  }`;
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
-  return (
-    <aside className="w-[240px] bg-[#0F172A] hidden md:flex flex-col shrink-0 h-screen shadow-xl sticky top-0 overflow-hidden">
-      <div className="p-6 pb-2">
-        <h1 className="text-white text-2xl font-bold tracking-tight">WashQ</h1>
-      </div>
-      
-      <div className="px-6 py-4 text-[10px] font-bold text-neutral-500 tracking-widest uppercase">
-        Main
-      </div>
+  const dashboardPath = isAdmin ? '/admin/dashboard' : '/staff/dashboard';
+  const isActive = (path) =>
+    location.pathname === path ||
+    (path === dashboardPath &&
+      (location.pathname === '/staff/dashboard' || location.pathname === '/admin/dashboard'));
 
-      <nav className="flex-1 px-4 space-y-1">
-        <Link to={isAdmin ? "/admin/dashboard" : "/staff/dashboard"} className={navLinkClass(isAdmin ? "/admin/dashboard" : "/staff/dashboard")}>
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-          </svg>
-          Dashboard
-        </Link>
-        {/* 
-        <button 
-          disabled 
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/5 font-medium transition-colors cursor-not-allowed"
+  const navLinkClass = (path) =>
+    `pressable flex items-center gap-2.5 px-3.5 py-2.5 rounded-[14px] text-[14px] font-medium ${
+      isActive(path)
+        ? 'bg-white text-fg-primary shadow-[0_1px_4px_rgba(15,23,42,0.08),0_0_0_1px_rgba(13,13,15,0.05)]'
+        : 'text-fg-secondary hover:text-fg-primary hover:bg-black/[0.035]'
+    }`;
+
+  const initials =
+    [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || 'S';
+
+  const navContent = (
+    <div className="flex flex-col h-full p-3">
+      {/* Sudsy Vector Brand Header (28x28, no border box) */}
+      <div className="px-2 pt-2 pb-5 flex items-center justify-between">
+        <Link
+          to={dashboardPath}
+          className="flex items-center gap-2 text-fg-primary font-semibold text-[16px] tracking-[-0.02em]"
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <img
+            src="/brand/sudsy-mark-color.svg"
+            alt="Sudsy"
+            width="28"
+            height="28"
+            className="w-7 h-7 shrink-0"
+          />
+          <span>Sudsy</span>
+        </Link>
+        <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#0E63D4] text-[11px] font-medium">
+          {user?.role === 'ADMIN' ? 'Admin' : 'Staff'}
+        </span>
+      </div>
+
+      {/* Nav Items (uniform 1.7px thin stroke) */}
+      <nav aria-label="Operations navigation" className="flex-1 space-y-1">
+        <Link to={dashboardPath} className={navLinkClass(dashboardPath)}>
+          <svg
+            className={`w-4 h-4 shrink-0 ${isActive(dashboardPath) ? 'text-accent' : 'text-fg-muted'}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+            <path d="M3.5 10h17M9.5 10v9.5" />
           </svg>
-          Bookings
-        </button> 
-        */}
+          Booking Queue
+        </Link>
+
         {isAdmin && (
-          <Link to="/admin/services" className={navLinkClass("/admin/services")}>
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <Link to="/admin/services" className={navLinkClass('/admin/services')}>
+            <svg
+              className={`w-4 h-4 shrink-0 ${isActive('/admin/services') ? 'text-accent' : 'text-fg-muted'}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4.5 7h15M4.5 12h15M4.5 17h10" />
             </svg>
-            Services
+            Service Catalog
           </Link>
         )}
       </nav>
 
-      <div className="p-4 bg-white/5 border-t border-white/10 mt-auto">
-        <div className="flex items-center gap-3 mb-4 px-2">
-          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shrink-0">
-            {user.firstName?.[0]}{user.lastName?.[0]}
+      {/* Concentric Inset Profile Card */}
+      <div className="mt-auto p-2.5 rounded-[16px] bg-[#F1F4F8] space-y-2.5">
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="w-8 h-8 rounded-full bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] flex items-center justify-center text-[12px] font-semibold text-accent shrink-0">
+            {initials}
           </div>
-          <div className="overflow-hidden">
-            <p className="text-sm font-medium text-white truncate">{user.firstName} {user.lastName}</p>
-            <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-white/20 text-white mt-0.5 uppercase tracking-wide">
-              {user.role}
-            </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-fg-primary truncate leading-tight">
+              {user?.firstName} {user?.lastName}
+            </p>
+            <p className="text-[11px] text-fg-muted truncate mt-0.5">{user?.email}</p>
           </div>
         </div>
-        <button 
+        <button
+          type="button"
           onClick={onLogout}
-          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-400 hover:text-white hover:bg-white/10 rounded transition-colors"
+          className="pressable w-full flex items-center justify-center py-2 rounded-[10px] text-[13px] font-medium bg-white text-[#48484D] hover:text-[#0D0D0F] shadow-[0_1px_2px_rgba(15,23,42,0.05),0_0_0_1px_rgba(13,13,15,0.05)] transition-colors"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
           Sign Out
         </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="hidden md:block w-[256px] shrink-0 p-3 pr-0 h-screen sticky top-0">
+        <div className="liquid-glass rounded-[24px] h-full overflow-hidden">
+          {navContent}
+        </div>
+      </aside>
+
+      {/* Mobile Floating Liquid Glass Top Pill */}
+      <div className="md:hidden fixed top-3 left-4 right-4 z-navbar">
+        <div className="liquid-glass rounded-full px-3.5 py-2 flex items-center justify-between">
+          <Link
+            to={dashboardPath}
+            className="flex items-center gap-2 text-fg-primary font-semibold text-[15px] tracking-[-0.02em]"
+          >
+            <img
+              src="/brand/sudsy-mark-color.svg"
+              alt="Sudsy"
+              width="28"
+              height="28"
+              className="w-7 h-7 shrink-0"
+            />
+            <span>Sudsy</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#0E63D4] text-[11px] font-medium">
+              {user?.role === 'ADMIN' ? 'Admin' : 'Staff'}
+            </span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open operations menu"
+            className="pressable w-9 h-9 rounded-full flex items-center justify-center text-fg-primary hover:bg-black/[0.05]"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 8h16M4 16h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Slide-Over Liquid Glass Sheet */}
+      {mobileOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-modal flex p-3 bg-[#0D0D0F]/25 backdrop-blur-[6px]"
+          onClick={() => setMobileOpen(false)}
+        >
+          <aside
+            className="animate-overlay w-[264px] max-w-[82vw] liquid-glass-strong rounded-[26px] h-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {navContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }
